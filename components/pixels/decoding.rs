@@ -279,6 +279,16 @@ impl<'a> ServoImageDecoder<'a> for DefaultImageDecoder<'a> {
     }
 }
 
+impl DefaultImageDecoder<'_> {
+    pub(crate) fn cursor_hotspot(&self) -> Option<(u16, u16)> {
+        if let GenericImageDecoder::Cur(d) = &self.decoder {
+            d.cursor_hotspot()
+        } else {
+            None
+        }
+    }
+}
+
 pub(crate) fn decode_static_image(
     cors_status: CorsStatus,
     mut image_decoder: impl ImageDecoder,
@@ -322,6 +332,7 @@ pub(crate) fn decode_static_image(
         load_time: None,
         is_opaque,
         loop_count: None,
+        cursor_hotspot: None,
     })
 }
 
@@ -404,5 +415,6 @@ where
         bytes: Arc::new(bytes),
         is_opaque,
         loop_count: Some(loop_count),
+        cursor_hotspot: None,
     })
 }

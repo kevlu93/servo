@@ -358,6 +358,8 @@ pub struct RasterImage {
     /// has a default value of `Repeat::Infinite` (if no loop count is specified in
     /// the image).  For images that do not animate, this will be `None`.
     pub loop_count: Option<Repeat>,
+    /// .cur images have a hotspot coordinate in place of the color type.
+    pub cursor_hotspot: Option<(u16, u16)>,
 }
 
 fn sensible_delay(delay: Duration) -> Duration {
@@ -451,6 +453,10 @@ impl RasterImage {
 
     pub fn frame_data(&self, index: usize) -> Option<&ImageFrame> {
         self.frames.get(index)
+    }
+
+    fn set_cursor_hotspot(&mut self, hotspot: Option<(u16, u16)>) {
+        self.cursor_hotspot = hotspot;
     }
 
     /// Returns tuple containing three items:
@@ -591,11 +597,21 @@ pub fn load_from_memory(buffer: &[u8], cors_status: CorsStatus) -> Option<Raster
                 return None;
             };
 
-            if image_decoder.is_animated() {
+            let cursor_hotspot = image_decoder.cursor_hotspot();
+
+            let mut image = if image_decoder.is_animated() {
                 decoding::decode_animated_image(cors_status, image_decoder.animated_decoder())
             } else {
                 decoding::decode_static_image(cors_status, image_decoder.decoder())
+            };
+
+            // Set the cursor hotspot if it exists.
+            if cursor_hotspot.is_some() &&
+                let Some(image) = image.as_mut()
+            {
+                image.set_cursor_hotspot(cursor_hotspot)
             }
+            image
         },
     }
 }
